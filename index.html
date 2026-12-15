@@ -79,7 +79,7 @@ function render(){
   let list=ITEMS.filter(i=>mode==='date'||(mode==='star'?stars.has(i.id):i.tags.includes(curTag)));
   if(q)list=list.filter(i=>(i.headline+i.summary+(i.memo||'')).includes(q));
   const main=document.getElementById('main');
-  if(!list.length){main.innerHTML=mode==='star'?'<p>★を押すと、ここに残せるよ</p>':'<p>見つかりませんでした</p>';return;}
+  if(!list.length){main.innerHTML=mode==='star'?'<p>★を押すと、ここに残せます</p>':'<p>見つかりませんでした</p>';return;}
   const slice=list.slice(0,shown);
   let h='';
   if(mode==='date'&&!q){
