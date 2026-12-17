@@ -365,7 +365,7 @@ function editIcon(key,label){
     +'<label class="filebtn">写真を選ぶ<input type="file" accept="image/*" class="hidden" onchange="loadPhoto(event)"></label>'
     +'<div id="croparea" class="hidden"><div class="cropwrap" id="cropwrap">'
     +'<img id="cropimg" alt=""><div class="cropcircle" id="cropcircle"></div></div>'
-    +'<div class="row"><span>拡大</span><input type="range" id="zoom" min="1" max="3" step="0.01" value="1" oninput="setZoom(this.value)"></div></div>'
+    +'<div class="row"><span>拡大</span><input type="range" id="zoom" min="0.4" max="3" step="0.01" value="1" oninput="setZoom(this.value)"></div></div>'
     +'<div class="btns"><button onclick="closeModal()">閉じる</button>'
     +'<button class="primary hidden" id="cropdone" onclick="saveIcon()">決定</button></div>'
     +(icons[key]?'<button class="reset" onclick="resetIcon()">元のアイコンに戻す</button>':'')
@@ -397,8 +397,9 @@ function layoutCrop(){
   const g=cropGeom(),ci=$('cropimg'),cc=$('cropcircle');
   ci.style.width=g.w+'px';ci.style.height=g.h+'px';
   ci.style.left=g.left+'px';ci.style.top=g.top+'px';
-  crop.cx=Math.max(crop.r,Math.min(280-crop.r,crop.cx));
-  crop.cy=Math.max(crop.r,Math.min(280-crop.r,crop.cy));
+  const minX=g.left+crop.r,maxX=g.left+g.w-crop.r,minY=g.top+crop.r,maxY=g.top+g.h-crop.r;
+  crop.cx=minX<=maxX?Math.max(minX,Math.min(maxX,crop.cx)):g.left+g.w/2;
+  crop.cy=minY<=maxY?Math.max(minY,Math.min(maxY,crop.cy)):g.top+g.h/2;
   cc.style.width=cc.style.height=(crop.r*2)+'px';
   cc.style.transform='translate3d('+(crop.cx-crop.r)+'px,'+(crop.cy-crop.r)+'px,0)';
 }
@@ -406,12 +407,42 @@ let cropRaf=0;
 function scheduleCrop(){if(cropRaf)return;cropRaf=requestAnimationFrame(()=>{cropRaf=0;layoutCrop()})}
 function setZoom(v){crop.zoom=parseFloat(v);scheduleCrop()}
 function initDrag(){
-  const wrap=$('cropwrap');let drag=null;
+  const wrap=$('cropwrap');let drag=null,pinch=null;const ptrs=new Map();
   wrap.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-  wrap.onpointerdown=e=>{e.preventDefault();drag={x:e.clientX-crop.cx,y:e.clientY-crop.cy};try{wrap.setPointerCapture(e.pointerId)}catch(err){}};
-  wrap.onpointermove=e=>{if(!drag)return;e.preventDefault();crop.cx=e.clientX-drag.x;crop.cy=e.clientY-drag.y;scheduleCrop()};
-  wrap.onpointerup=e=>{e.preventDefault();drag=null};
-  wrap.onpointercancel=()=>drag=null;
+  wrap.onpointerdown=e=>{
+    e.preventDefault();ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    try{wrap.setPointerCapture(e.pointerId)}catch(err){}
+    if(ptrs.size===2){
+      const a=[...ptrs.values()];
+      pinch={dist:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),zoom:crop.zoom,cx:crop.cx,cy:crop.cy,mx:(a[0].x+a[1].x)/2,my:(a[0].y+a[1].y)/2};
+      drag=null;
+    }else if(ptrs.size===1){
+      drag={x:e.clientX-crop.cx,y:e.clientY-crop.cy};
+    }
+  };
+  wrap.onpointermove=e=>{
+    if(!ptrs.has(e.pointerId))return;
+    e.preventDefault();ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&ptrs.size>=2){
+      const a=[...ptrs.values()];
+      const dist=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+      if(pinch.dist>0)crop.zoom=Math.max(0.4,Math.min(3,pinch.zoom*dist/pinch.dist));
+      crop.cx=pinch.cx+((a[0].x+a[1].x)/2-pinch.mx);
+      crop.cy=pinch.cy+((a[0].y+a[1].y)/2-pinch.my);
+      const z=$('zoom');if(z)z.value=crop.zoom;
+      scheduleCrop();
+    }else if(drag){
+      crop.cx=e.clientX-drag.x;crop.cy=e.clientY-drag.y;scheduleCrop();
+    }
+  };
+  const end=e=>{
+    ptrs.delete(e.pointerId);
+    if(ptrs.size<2)pinch=null;
+    if(ptrs.size===1){const a=[...ptrs.values()][0];drag={x:a.x-crop.cx,y:a.y-crop.cy}}
+    else drag=null;
+  };
+  wrap.onpointerup=end;
+  wrap.onpointercancel=end;
 }
 function saveIcon(){
   const g=cropGeom();
@@ -419,7 +450,10 @@ function saveIcon(){
   const sx=(crop.cx-crop.r-g.left)*g.scale;
   const sy=(crop.cy-crop.r-g.top)*g.scale;
   const cv=document.createElement('canvas');cv.width=cv.height=192;
-  cv.getContext('2d').drawImage(crop.img,sx,sy,side,side,0,0,192,192);
+  const cx2=cv.getContext('2d');cx2.fillStyle='#000';cx2.fillRect(0,0,192,192);
+  const ix0=Math.max(0,sx),iy0=Math.max(0,sy);
+  const ix1=Math.min(crop.img.naturalWidth,sx+side),iy1=Math.min(crop.img.naturalHeight,sy+side);
+  if(ix1>ix0&&iy1>iy0)cx2.drawImage(crop.img,ix0,iy0,ix1-ix0,iy1-iy0,(ix0-sx)/side*192,(iy0-sy)/side*192,(ix1-ix0)/side*192,(iy1-iy0)/side*192);
   icons[crop.key]=cv.toDataURL('image/jpeg',0.85);
   try{localStorage.setItem('news-icons',JSON.stringify(icons))}catch(e){}
   closeModal();toast('変更しました');
