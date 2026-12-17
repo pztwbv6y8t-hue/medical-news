@@ -71,7 +71,10 @@ header.top{position:sticky;top:0;background:rgba(0,0,0,.85);backdrop-filter:blur
 .heart.on svg{fill:#f91880;stroke:#f91880}
 .heart.pop svg{animation:pop .45s ease}
 @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.45)}60%{transform:scale(.9)}100%{transform:scale(1)}}
-.sharebtn{background:none;border:0;color:#71767b;font-size:13.5px;padding:2px}
+.sharebtn{background:none;border:0;color:#71767b;padding:2px;display:inline-flex;align-items:center}
+.sharebtn svg{width:20px;height:20px}
+.sharemark{background:none;border:1px solid #536471;color:#1d9bf0;border-radius:999px;width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.sharemark svg{width:18px;height:18px}
 .detail{margin-top:12px;font-size:14.5px;line-height:1.85;color:#e7e9ea;white-space:pre-wrap;word-break:break-word}
 .memo{margin-top:12px;background:#16181c;border-left:3px solid #1d9bf0;border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.85;white-space:pre-wrap;word-break:break-word}
 .memo b{color:#1d9bf0}
@@ -172,7 +175,7 @@ function cardHTML(i){
     +'<div class="headline">'+esc(i.headline)+'</div>'
     +'<div class="tags">'+tags+'</div>'+detail
     +'<div class="actions"><button class="heart'+(likes.has(i.id)?' on':'')+'" id="heart-'+i.id+'" aria-label="いいね" onclick="toggleLike('+i.id+',event)">'+heartSVG()+'</button>'
-    +'<button class="sharebtn" onclick="shareItem('+i.id+',event)">共有する</button></div>'
+    +'<button class="sharebtn" aria-label="共有" onclick="shareItem('+i.id+',event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M5 13v6.5h14V13"/></svg></button></div>'
     +'</div></article>';
 }
 function toggleExpand(id){expanded.has(id)?expanded.delete(id):expanded.add(id);renderMain(false)}
@@ -252,7 +255,7 @@ function mainHTML(){
   const title=isUni?uniOf(ctx.uni).name:ctx.tag;
   const titleIcon=isUni?uniIcon(uniOf(ctx.uni),'miniicon'):fieldIcon(ctx.tag,'miniicon');
   let h='<header class="top"><div class="titlebar">'+titleIcon+'<h1>'+esc(title)+'</h1>';
-  if(isUni&&ctx.uni!=='all')h+='<button class="backbtn" onclick="copyUniLink(event)">リンク</button>';
+  if(isUni&&ctx.uni!=='all')h+='<button class="sharemark" aria-label="共有" onclick="copyUniLink(event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M5 13v6.5h14V13"/></svg></button>';
   h+='<button class="backbtn" onclick="goEntry()">'+(isUni?'大学を変える':'入口に戻る')+'</button></div>'
     +'<div class="searchbox"><input id="q" type="search" placeholder="キーワードで検索" oninput="shown=30;renderMain(false)"></div>'
     +'<div class="tabs">'
