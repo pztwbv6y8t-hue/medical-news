@@ -83,12 +83,12 @@ header.top{position:sticky;top:0;background:rgba(0,0,0,.85);backdrop-filter:blur
 .more{display:block;width:calc(100% - 32px);margin:18px 16px;padding:13px;border:0;border-radius:999px;background:#1d9bf0;color:#fff;font-size:15px;font-weight:700}
 .empty{color:#71767b;text-align:center;padding:44px 20px;font-size:15px;line-height:1.8}
 footer{color:#71767b;font-size:12.5px;text-align:center;padding:26px 16px 40px;line-height:1.8}
-.modalbg{position:fixed;inset:0;background:rgba(91,112,131,.4);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto}
+.modalbg{position:fixed;inset:0;background:rgba(91,112,131,.4);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;overscroll-behavior:contain}
 .modal{background:#000;border-radius:20px;max-width:420px;width:calc(100% - 24px);margin:36px 0;padding:20px}
 .modal h3{margin:0 0 14px;font-size:19px}
-.cropwrap{position:relative;width:280px;height:280px;margin:0 auto;background:#16181c;border-radius:12px;overflow:hidden;touch-action:none}
+.cropwrap{position:relative;width:280px;height:280px;margin:0 auto;background:#16181c;border-radius:12px;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .cropwrap img{position:absolute;pointer-events:none;user-select:none}
-.cropcircle{position:absolute;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.55);cursor:move;touch-action:none}
+.cropcircle{position:absolute;left:0;top:0;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.55);cursor:move;touch-action:none;will-change:transform}
 .modal .row{display:flex;align-items:center;gap:12px;margin-top:16px}
 .modal input[type=range]{flex:1;accent-color:#1d9bf0}
 .modal .btns{display:flex;gap:10px;margin-top:20px}
@@ -358,6 +358,7 @@ function goEntry(){
 /* アイコン変更（LINEのアイコン設定と同じ仕組み） */
 let crop=null;
 function editIcon(key,label){
+  document.body.style.overflow='hidden';
   crop={key,label,img:null,zoom:1,cx:140,cy:140,r:80};
   $('modal').innerHTML='<div class="modalbg" onclick="if(event.target===this)closeModal()"><div class="modal">'
     +'<h3>'+esc(label)+'のアイコン</h3>'
@@ -370,7 +371,7 @@ function editIcon(key,label){
     +(icons[key]?'<button class="reset" onclick="resetIcon()">元のアイコンに戻す</button>':'')
     +'</div></div>';
 }
-function closeModal(){$('modal').innerHTML='';crop=null}
+function closeModal(){$('modal').innerHTML='';crop=null;document.body.style.overflow=''}
 function loadPhoto(ev){
   const file=ev.target.files[0];if(!file)return;
   const url=URL.createObjectURL(file);
@@ -399,15 +400,18 @@ function layoutCrop(){
   crop.cx=Math.max(crop.r,Math.min(280-crop.r,crop.cx));
   crop.cy=Math.max(crop.r,Math.min(280-crop.r,crop.cy));
   cc.style.width=cc.style.height=(crop.r*2)+'px';
-  cc.style.left=(crop.cx-crop.r)+'px';cc.style.top=(crop.cy-crop.r)+'px';
+  cc.style.transform='translate3d('+(crop.cx-crop.r)+'px,'+(crop.cy-crop.r)+'px,0)';
 }
-function setZoom(v){crop.zoom=parseFloat(v);layoutCrop()}
+let cropRaf=0;
+function scheduleCrop(){if(cropRaf)return;cropRaf=requestAnimationFrame(()=>{cropRaf=0;layoutCrop()})}
+function setZoom(v){crop.zoom=parseFloat(v);scheduleCrop()}
 function initDrag(){
-  const cc=$('cropcircle');let drag=null;
-  cc.onpointerdown=e=>{drag={x:e.clientX-crop.cx,y:e.clientY-crop.cy};cc.setPointerCapture(e.pointerId)};
-  cc.onpointermove=e=>{if(!drag)return;crop.cx=e.clientX-drag.x;crop.cy=e.clientY-drag.y;layoutCrop()};
-  cc.onpointerup=()=>drag=null;
-  cc.onpointercancel=()=>drag=null;
+  const wrap=$('cropwrap');let drag=null;
+  wrap.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+  wrap.onpointerdown=e=>{e.preventDefault();drag={x:e.clientX-crop.cx,y:e.clientY-crop.cy};try{wrap.setPointerCapture(e.pointerId)}catch(err){}};
+  wrap.onpointermove=e=>{if(!drag)return;e.preventDefault();crop.cx=e.clientX-drag.x;crop.cy=e.clientY-drag.y;scheduleCrop()};
+  wrap.onpointerup=e=>{e.preventDefault();drag=null};
+  wrap.onpointercancel=()=>drag=null;
 }
 function saveIcon(){
   const g=cropGeom();
