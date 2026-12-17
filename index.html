@@ -32,6 +32,7 @@ header.top{position:sticky;top:0;background:rgba(0,0,0,.85);backdrop-filter:blur
 .miniicon img{width:100%;height:100%;object-fit:cover}
 .entry{padding:24px 20px 40px}
 .entry h1{font-size:26px;margin:8px 0 10px}
+.entryhead{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .entry .saved{color:#71767b;font-size:13.5px;line-height:1.7;margin-bottom:22px}
 .entry h2{font-size:19px;margin:30px 0 12px}
 .unirow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #2f3336;color:#e7e9ea;padding:14px 4px}
@@ -129,7 +130,7 @@ function toast(msg){$('toast').innerHTML='<div class="toast">'+esc(msg)+'</div>'
 
 function entryHTML(){
   const lastUni=localStorage.getItem('news-uni');
-  let h='<div class="entry"><h1>大学を選んでください</h1>'
+  let h='<div class="entry"><div class="entryhead"><h1>大学を選んでください</h1><button class="sharemark" aria-label="共有" onclick="shareSite(event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M5 13v6.5h14V13"/></svg></button></div>'
     +'<div class="saved">前回選んだ大学には印が付きます<br>いいねとアイコンはこのブラウザに保存されます</div>';
   for(const u of UNIS){
     h+='<button class="unirow" onclick="pickUni(\''+u.key+'\')">'+uniIcon(u)
@@ -192,6 +193,12 @@ async function shareItem(id,ev){
   const i=ITEMS.find(x=>x.id===id);
   if(navigator.share){try{await navigator.share({title:i.headline,text:i.headline,url:i.source_url})}catch(e){}}
   else{await navigator.clipboard.writeText(i.headline+'\n'+i.source_url);toast('リンクをコピーしました')}
+}
+async function shareSite(ev){
+  ev.stopPropagation();
+  const url=location.origin+location.pathname;
+  if(navigator.share){try{await navigator.share({title:'医療ニュース',url})}catch(e){}}
+  else{await navigator.clipboard.writeText(url);toast('リンクをコピーしました')}
 }
 async function copyUniLink(ev){
   ev.stopPropagation();
