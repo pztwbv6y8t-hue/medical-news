@@ -414,7 +414,7 @@ function initDrag(){
     try{wrap.setPointerCapture(e.pointerId)}catch(err){}
     if(ptrs.size===2){
       const a=[...ptrs.values()];
-      pinch={dist:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),zoom:crop.zoom,cx:crop.cx,cy:crop.cy,mx:(a[0].x+a[1].x)/2,my:(a[0].y+a[1].y)/2};
+      pinch={dist:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),r:crop.r,cx:crop.cx,cy:crop.cy,mx:(a[0].x+a[1].x)/2,my:(a[0].y+a[1].y)/2};
       drag=null;
     }else if(ptrs.size===1){
       drag={x:e.clientX-crop.cx,y:e.clientY-crop.cy};
@@ -426,10 +426,9 @@ function initDrag(){
     if(pinch&&ptrs.size>=2){
       const a=[...ptrs.values()];
       const dist=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
-      if(pinch.dist>0)crop.zoom=Math.max(0.4,Math.min(3,pinch.zoom*dist/pinch.dist));
+      if(pinch.dist>0)crop.r=Math.max(24,Math.min(135,pinch.r*dist/pinch.dist));
       crop.cx=pinch.cx+((a[0].x+a[1].x)/2-pinch.mx);
       crop.cy=pinch.cy+((a[0].y+a[1].y)/2-pinch.my);
-      const z=$('zoom');if(z)z.value=crop.zoom;
       scheduleCrop();
     }else if(drag){
       crop.cx=e.clientX-drag.x;crop.cy=e.clientY-drag.y;scheduleCrop();
