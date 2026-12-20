@@ -111,7 +111,7 @@ const FIELDS=[{"name": "地域医療", "color": "#3aa655", "icon": "地", "count
 const BIG=['小児','救急','スポーツ医学'];
 const REC_MIN=3;
 let ctx=null;            // {type:'uni',uni} | {type:'field',tag}
-let mode='tag';          // tag | date | like
+let mode='date';         // tag | date | like（最優先は日付別）
 let curTag='地域医療';  // 分野チップ選択（大学画面では 'おすすめ' も可）
 let shown=30;
 let expanded=new Set();
@@ -272,8 +272,8 @@ function mainHTML(){
   h+='<button class="backbtn" onclick="goEntry()">'+(isUni?'大学を変える':'入口に戻る')+'</button></div>'
     +'<div class="searchbox"><input id="q" type="search" placeholder="キーワードで検索" oninput="shown=30;renderMain(false)"></div>'
     +'<div class="tabs">'
-    +'<button class="'+(mode==='tag'?'on':'')+'" onclick="setMode(\'tag\')">分野別</button>'
     +'<button class="'+(mode==='date'?'on':'')+'" onclick="setMode(\'date\')">日付別</button>'
+    +'<button class="'+(mode==='tag'?'on':'')+'" onclick="setMode(\'tag\')">分野別</button>'
     +'<button class="'+(mode==='like'?'on':'')+'" onclick="setMode(\'like\')">いいね</button></div>';
   if(mode==='tag'){
     h+='<div class="chips">';
@@ -341,14 +341,14 @@ function setTag(t){
   curTag=t;mode='tag';renderMain(false);
 }
 function pickUni(key){
-  ctx={type:'uni',uni:key};mode='tag';shown=30;
+  ctx={type:'uni',uni:key};mode='date';shown=30;
   curTag=key==='all'?'地域医療':'おすすめ';
   localStorage.setItem('news-uni',key);
   history.replaceState(null,'',location.pathname+'?uni='+key);
   renderMain(true);
 }
 function pickField(tag){
-  ctx={type:'field',tag};mode='tag';shown=30;
+  ctx={type:'field',tag};mode='date';shown=30;
   history.replaceState(null,'',location.pathname+'?field='+encodeURIComponent(tag));
   renderMain(true);
 }
