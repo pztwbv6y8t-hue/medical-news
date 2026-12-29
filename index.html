@@ -251,8 +251,8 @@ function sections(){
   if(uni==='all'){
     return {flat:ITEMS.filter(i=>i.tags.includes('地域医療')).sort(byDate)};
   }
-  const uniNews=ITEMS.filter(i=>i.university===uni).sort(byDate);
-  const rest=ITEMS.filter(i=>i.university!==uni);
+  const uniNews=ITEMS.filter(i=>i.university===uni&&match(i)).sort(byDate);
+  const rest=ITEMS.filter(i=>i.university!==uni&&match(i));
   const rec=rest.filter(i=>(i.rec[uni]||0)>=REC_MIN)
     .sort((a,b)=>(((b.local||{})[uni]||0)-((a.local||{})[uni]||0))||((b.rec[uni]||0)-(a.rec[uni]||0))||byDate(a,b));
   const recIds=new Set(rec.map(i=>i.id));
