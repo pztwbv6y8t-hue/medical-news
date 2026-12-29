@@ -215,7 +215,8 @@ function byDate(a,b){return b.news_date.localeCompare(a.news_date)||b.id-a.id}
 function sections(){
   // 戻り値: [{title, items}] または {flat:items}
   const q=($('q')?$('q').value:'').trim();
-  const match=i=>!q||(i.headline+i.summary+(i.memo||'')+(i.interview_point||'')).includes(q);
+  const hideSangyo=ctx&&ctx.type==='uni'&&ctx.uni!=='sangyo'&&ctx.uni!=='all';
+  const match=i=>!(hideSangyo&&i.tags.includes('産業医'))&&(!q||(i.headline+i.summary+(i.memo||'')+(i.interview_point||'')).includes(q));
   if(mode==='like'){
     const list=ITEMS.filter(i=>likes.has(i.id)&&match(i)).sort(byDate);
     return {flat:list,empty:'ハートを押すとここに残せます'};
@@ -281,6 +282,7 @@ function mainHTML(){
       h+='<button class="'+(curTag==='おすすめ'?'on':'')+'" onclick="setTag(\'おすすめ\')">おすすめ</button>';
     }
     for(const f of FIELDS){
+      if(isUni&&ctx.uni!=='sangyo'&&ctx.uni!=='all'&&f.name==='産業医')continue;
       const active=isUni?curTag===f.name:ctx.tag===f.name;
       h+='<button class="'+(active?'on':'')+'" onclick="setTag(\''+f.name+'\')">'+fieldIcon(f.name,'miniicon')+esc(f.name)+'</button>';
     }
